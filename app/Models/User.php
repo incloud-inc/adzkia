@@ -287,6 +287,30 @@ class User extends Authenticatable
     }
 
     /**
+     * Determine if this user can join or update role in the given tenant.
+     * Admin ('A') and Teacher ('T') roles are strictly restricted to exactly 1 tenant across the platform.
+     * Student ('U') role allows multi-tenant membership, provided the user is not an Admin or Teacher elsewhere.
+     */
+    public function canJoinTenantAs(int $tenantId, string $role): bool
+    {
+        if ($this->isSuperUser()) {
+            return true;
+        }
+
+        // Admin ('A') and Teacher ('T') cannot belong to any other tenant
+        if (in_array($role, ['A', 'T'], true)) {
+            return ! $this->tenants()->where('tenant_id', '!=', $tenantId)->exists();
+        }
+
+        // Student ('U') can join multiple tenants as long as they are not staff (Admin or Teacher) anywhere
+        if ($this->isAdmin() || $this->isTeacher()) {
+            return $this->tenants()->where('tenant_id', $tenantId)->exists();
+        }
+
+        return true;
+    }
+
+    /**
      * Check if user has permission to manage assessments and questions.
      */
     public function canManageAssessments(): bool

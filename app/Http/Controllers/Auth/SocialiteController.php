@@ -177,11 +177,13 @@ class SocialiteController extends Controller
                     $existing->forceFill($attributes)->save();
                 }
 
-                // Tautkan user ke target tenant jika belum terdaftar
+                // Tautkan user ke target tenant jika belum terdaftar dan diizinkan
                 if ($targetTenant && ! $existing->tenants()->where('tenant_id', $targetTenant->id)->exists()) {
-                    $existing->tenants()->attach($targetTenant->id, [
-                        'role' => 'U',
-                    ]);
+                    if ($existing->canJoinTenantAs($targetTenant->id, 'U')) {
+                        $existing->tenants()->attach($targetTenant->id, [
+                            'role' => 'U',
+                        ]);
+                    }
                 }
 
                 return $existing;

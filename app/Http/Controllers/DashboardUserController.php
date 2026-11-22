@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class DashboardUserController extends Controller
@@ -76,8 +77,9 @@ class DashboardUserController extends Controller
 
             $createdCount = 0;
             $attachedCount = 0;
+            $skippedCount = 0;
 
-            DB::transaction(function () use ($validEmails, $tenant, $role, &$createdCount, &$attachedCount): void {
+            DB::transaction(function () use ($validEmails, $tenant, $role, &$createdCount, &$attachedCount, &$skippedCount): void {
                 foreach ($validEmails as $email) {
                     $user = User::query()->where('email', $email)->first();
 
@@ -91,6 +93,13 @@ class DashboardUserController extends Controller
                             'email_verified_at' => now(),
                         ]);
                         $createdCount++;
+                    } else {
+                        // Periksa apakah user boleh bergabung dengan role ini
+                        if (! $user->canJoinTenantAs($tenant->id, $role)) {
+                            $skippedCount++;
+
+                            continue;
+                        }
                     }
 
                     if (! $user->tenants()->where('tenant_id', $tenant->id)->exists()) {
@@ -100,18 +109,47 @@ class DashboardUserController extends Controller
                 }
             });
 
+            $successMessage = "Berhasil menambahkan massal: {$createdCount} {$roleLabel} baru dibuat (nama & email sama), {$attachedCount} pengguna dikaitkan ke {$tenant->name}. Password default: Masuk123! (Wajib ganti password saat login).";
+            if ($skippedCount > 0) {
+                $successMessage .= " Sebanyak {$skippedCount} email dilewati karena peran {$roleLabel} hanya diperbolehkan berada dalam 1 tenant.";
+            }
+
             return redirect()->route('dashboard')
-                ->with('success', "Berhasil menambahkan massal: {$createdCount} {$roleLabel} baru dibuat (nama & email sama), {$attachedCount} pengguna dikaitkan ke {$tenant->name}. Password default: Masuk123! (Wajib ganti password saat login).");
+                ->with('success', $successMessage);
         }
 
         // ─── 2. Penanganan Mode Input Tunggal ───────────────────────────
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email',
+            'email' => 'required|email|max:255',
             'role' => 'required|string|in:T,U,A',
             'whatsapp_number' => 'nullable|string|max:20',
             'tenant_id' => 'nullable|exists:tenants,id',
         ]);
+
+        $existingUser = User::query()->where('email', $validated['email'])->first();
+
+        if ($existingUser) {
+            // Cek apakah sudah terdaftar di tenant ini
+            if ($existingUser->tenants()->where('tenant_id', $tenant->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'email' => 'Pengguna dengan email ini sudah terdaftar pada institusi ini.',
+                ]);
+            }
+
+            // Cek apakah diperbolehkan bergabung dengan role ini (Admin & Guru max 1 tenant)
+            if (! $existingUser->canJoinTenantAs($tenant->id, $validated['role'])) {
+                $roleName = $roleLabels[$validated['role']] ?? 'Pengguna';
+                throw ValidationException::withMessages([
+                    'email' => "Pengguna dengan email ini sudah terdaftar di institusi lain. Peran {$roleName} hanya diperbolehkan berada dalam 1 tenant.",
+                ]);
+            }
+
+            $existingUser->tenants()->attach($tenant->id, ['role' => $validated['role']]);
+
+            return redirect()->route('dashboard')
+                ->with('success', $roleLabels[$validated['role']].' '.$existingUser->name.' berhasil dikaitkan ke '.$tenant->name.'.');
+        }
 
         $newUser = User::create([
             'name' => $validated['name'],
@@ -187,6 +225,14 @@ class DashboardUserController extends Controller
             'role' => 'required|string|in:T,U,A',
             'whatsapp_number' => 'nullable|string|max:20',
         ]);
+
+        if (! $user->canJoinTenantAs($tenant->id, $validated['role'])) {
+            $roleLabels = ['T' => 'Guru', 'U' => 'Siswa', 'A' => 'Admin'];
+            $roleName = $roleLabels[$validated['role']] ?? 'Pengguna';
+            throw ValidationException::withMessages([
+                'role' => "Peran {$roleName} tidak dapat diberikan karena akun ini sudah terdaftar di institusi lain. Peran Guru dan Admin hanya diperbolehkan berada dalam 1 tenant.",
+            ]);
+        }
 
         $user->update([
             'name' => $validated['name'],

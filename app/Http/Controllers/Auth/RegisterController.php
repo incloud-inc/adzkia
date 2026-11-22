@@ -129,6 +129,12 @@ class RegisterController extends Controller
             // Jika akun sudah terdaftar, verifikasi password untuk login langsung & tautkan ke tenant ini jika belum
             if (Hash::check($validated['password'], $existingUser->password)) {
                 if ($targetTenant && ! $existingUser->tenants()->where('tenant_id', $targetTenant->id)->exists()) {
+                    if (! $existingUser->canJoinTenantAs($targetTenant->id, 'U')) {
+                        throw ValidationException::withMessages([
+                            'email' => 'Akun staf (Guru/Admin) hanya diperbolehkan berada dalam 1 tenant. Silakan gunakan email khusus siswa untuk mendaftar di institusi ini.',
+                        ]);
+                    }
+
                     $existingUser->tenants()->attach($targetTenant->id, [
                         'role' => 'U',
                     ]);
