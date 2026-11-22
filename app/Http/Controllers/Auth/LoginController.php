@@ -52,7 +52,7 @@ class LoginController extends Controller
                 $request->session()->regenerateToken();
 
                 return back()->withErrors([
-                    'email' => 'Akun Anda tidak terdaftar pada institusi ini.',
+                    'email' => 'Akun Anda tidak terdaftar pada institusi ini. Silakan mendaftar terlebih dahulu.',
                 ]);
             }
 

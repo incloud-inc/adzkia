@@ -158,11 +158,6 @@
                                         <a href="{{ route('assessments.show', $item) }}" class="hover:text-green-11 transition-colors text-sm font-semibold">
                                             {{ $item->title }}
                                         </a>
-                                        @if($item->isOwnerCreated())
-                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 shrink-0" title="Asesmen Resmi Kurasi ADZKIA (Owner)">
-                                                Kurasi ADZKIA
-                                            </span>
-                                        @endif
                                     </div>
                                     <p class="text-[11px] text-gray-9 mt-0.5 font-normal flex items-center gap-1.5 flex-wrap">
                                         <span>Kelas {{ $item->grade_level ?? '-' }}</span>

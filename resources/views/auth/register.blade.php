@@ -72,7 +72,10 @@
                 @csrf
                 @if($inviteToken)
                     <input type="hidden" name="invite_token" value="{{ $inviteToken }}">
+                @elseif($targetTenant)
+                    <input type="hidden" name="tenant" value="{{ $targetTenant->subdomain ?? $targetTenant->id }}">
                 @endif
+                <button type="submit" class="hidden" aria-hidden="true"></button>
 
                 {{-- Nama Lengkap --}}
                 <div class="flex flex-col gap-1.5">
@@ -166,7 +169,7 @@
                 Sudah punya akun? <a href="{{ route('login') }}" class="text-green-11 hover:text-green-12 hover:underline font-semibold">Masuk</a>
             </div>
 
-            <button onclick="document.getElementById('register-form').submit()" class="shrink-0 h-9 px-5 rounded-lg text-xs font-semibold bg-green-9 hover:bg-green-10 active:bg-green-11 text-white flex items-center justify-center gap-1.5 transition-all shadow-[0_1px_2px_rgba(0,0,0,0.06)] active:scale-[0.98] cursor-pointer">
+            <button type="submit" form="register-form" onclick="document.getElementById('register-form').submit()" class="shrink-0 h-9 px-5 rounded-lg text-xs font-semibold bg-green-9 hover:bg-green-10 active:bg-green-11 text-white flex items-center justify-center gap-1.5 transition-all shadow-[0_1px_2px_rgba(0,0,0,0.06)] active:scale-[0.98] cursor-pointer">
                 <span>DAFTAR</span>
                 <x-radix-icon name="arrow-right" class="w-3.5 h-3.5" />
             </button>

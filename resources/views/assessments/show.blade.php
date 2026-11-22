@@ -71,12 +71,6 @@
                 <div class="flex flex-col sm:items-end gap-2 shrink-0">
                     <!-- Baris 1: Edit Judul & Deskripsi, Pembahasan AI, Nonaktifkan Asesmen -->
                     <div class="flex items-center gap-2 flex-wrap justify-end">
-                        @if($isOwnerAssessment)
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-semibold">
-                                <x-radix-icon name="lock-closed" class="w-3.5 h-3.5 text-amber-700" />
-                                <span>Kurasi Resmi ADZKIA</span>
-                            </span>
-                        @endif
 
                         @if($canEditThis)
                             <button type="button"

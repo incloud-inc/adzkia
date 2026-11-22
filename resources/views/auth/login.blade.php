@@ -123,9 +123,9 @@
                     </a>
                 </div>
 
-                <!-- Info Admin Sekolah -->
+                <!-- Link Daftar Siswa Baru -->
                 <div class="pt-1.5 text-center text-[11px] sm:text-xs text-gray-11">
-                    Belum punya akun? <span class="text-gray-12 font-semibold">Hubungi Admin Sekolah</span>
+                    Belum punya akun? <a href="{{ route('register') }}" class="text-green-11 hover:text-green-12 hover:underline font-semibold">Daftar Siswa Baru</a>
                 </div>
             </form>
             

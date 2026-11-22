@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Tenant;
+use App\Models\TenantDomain;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -49,11 +50,11 @@ class StudentRegistrationAndForcePasswordChangeTest extends TestCase
         ]);
     }
 
-    public function test_public_registration_is_closed_on_main_domain(): void
+    public function test_public_registration_is_allowed_on_main_domain(): void
     {
         $response = $this->get('/register');
-        $response->assertRedirect(route('login'));
-        $response->assertSessionHas('error');
+        $response->assertStatus(200);
+        $response->assertSee('Pendaftaran Siswa Baru');
 
         $registerResponse = $this->post('/register', [
             'name' => 'Siswa Baru Utama',
@@ -62,18 +63,21 @@ class StudentRegistrationAndForcePasswordChangeTest extends TestCase
             'password_confirmation' => 'RahasiaBaru123!',
         ]);
 
-        $registerResponse->assertRedirect(route('login'));
-        $registerResponse->assertSessionHas('error');
+        $registerResponse->assertRedirect(route('dashboard'));
+        $this->assertAuthenticated();
 
         $user = User::where('email', 'siswa.utama@example.com')->first();
-        $this->assertNull($user);
+        $this->assertNotNull($user);
+        $this->assertEquals('Siswa Baru Utama', $user->name);
+        $this->assertTrue($user->isStudent());
+        $this->assertEquals($this->tenant1->id, $user->current_tenant_id);
     }
 
-    public function test_public_registration_is_closed_on_subdomain(): void
+    public function test_public_registration_is_allowed_on_subdomain(): void
     {
         $response = $this->get('http://smpn1.adzkia.test/register');
-        $response->assertRedirect(route('login'));
-        $response->assertSessionHas('error');
+        $response->assertStatus(200);
+        $response->assertSee('SMP Negeri 1 Padang');
 
         $registerResponse = $this->post('http://smpn1.adzkia.test/register', [
             'name' => 'Siswa SMP 1',
@@ -82,11 +86,53 @@ class StudentRegistrationAndForcePasswordChangeTest extends TestCase
             'password_confirmation' => 'RahasiaBaru123!',
         ]);
 
-        $registerResponse->assertRedirect(route('login'));
-        $registerResponse->assertSessionHas('error');
+        $registerResponse->assertRedirect('http://smpn1.adzkia.test/dashboard');
+        $this->assertAuthenticated();
 
         $user = User::where('email', 'siswa.smp@example.com')->first();
-        $this->assertNull($user);
+        $this->assertNotNull($user);
+        $this->assertEquals('Siswa SMP 1', $user->name);
+        $this->assertTrue($user->isStudent());
+        $this->assertEquals($this->tenantSmp->id, $user->current_tenant_id);
+        $this->assertTrue($user->tenants()->where('tenant_id', $this->tenantSmp->id)->exists());
+    }
+
+    public function test_public_registration_is_allowed_on_custom_domain(): void
+    {
+        $customTenant = Tenant::create([
+            'name' => 'SMK Negeri 1 Sedayu',
+            'subdomain' => 'skasada',
+            'domain' => 'cbt.smkn1sedayu.sch.id',
+            'plan' => 'enterprise',
+        ]);
+
+        TenantDomain::create([
+            'tenant_id' => $customTenant->id,
+            'domain' => 'cbt.smkn1sedayu.sch.id',
+            'is_primary' => true,
+            'is_verified' => true,
+        ]);
+
+        $response = $this->get('http://cbt.smkn1sedayu.sch.id/register');
+        $response->assertStatus(200);
+        $response->assertSee('SMK Negeri 1 Sedayu');
+
+        $registerResponse = $this->post('http://cbt.smkn1sedayu.sch.id/register', [
+            'name' => 'Siswa Sedayu',
+            'email' => 'siswa.sedayu@example.com',
+            'password' => 'RahasiaBaru123!',
+            'password_confirmation' => 'RahasiaBaru123!',
+        ]);
+
+        $registerResponse->assertRedirect('http://cbt.smkn1sedayu.sch.id/dashboard');
+        $this->assertAuthenticated();
+
+        $user = User::where('email', 'siswa.sedayu@example.com')->first();
+        $this->assertNotNull($user);
+        $this->assertEquals('Siswa Sedayu', $user->name);
+        $this->assertTrue($user->isStudent());
+        $this->assertEquals($customTenant->id, $user->current_tenant_id);
+        $this->assertTrue($user->tenants()->where('tenant_id', $customTenant->id)->exists());
     }
 
     public function test_student_registered_by_admin_must_change_password_before_accessing_anything(): void
@@ -193,7 +239,7 @@ class StudentRegistrationAndForcePasswordChangeTest extends TestCase
         $responseEnt->assertSee('#8b5cf6'); // Enterprise custom theme color
     }
 
-    public function test_google_login_rejects_unregistered_user_and_does_not_create_account(): void
+    public function test_google_login_registers_new_student_and_redirects_to_dashboard(): void
     {
         $abstractUser = Mockery::mock(SocialiteUser::class);
         $abstractUser->shouldReceive('getId')->andReturn('google-unregistered-999');
@@ -203,15 +249,19 @@ class StudentRegistrationAndForcePasswordChangeTest extends TestCase
         $abstractUser->shouldReceive('getAvatar')->andReturn(null);
 
         $provider = Mockery::mock('Laravel\Socialite\Two\GoogleProvider');
+        $provider->shouldReceive('redirectUrl')->andReturnSelf();
         $provider->shouldReceive('user')->andReturn($abstractUser);
 
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
-        $response = $this->get('/auth/google/callback');
-        $response->assertRedirect(route('login'));
-        $response->assertSessionHas('error');
+        $response = $this->get('http://smpn1.adzkia.test/auth/google/callback');
+        $response->assertRedirect('http://smpn1.adzkia.test/dashboard');
 
-        $this->assertNull(User::where('email', 'unknown@stranger.com')->first());
+        $user = User::where('email', 'unknown@stranger.com')->first();
+        $this->assertNotNull($user);
+        $this->assertEquals('google-unregistered-999', $user->google_id);
+        $this->assertTrue($user->isStudent());
+        $this->assertEquals($this->tenantSmp->id, $user->current_tenant_id);
     }
 
     public function test_registered_student_google_login_redirects_to_force_change_password_then_dashboard_on_subsequent_login(): void
@@ -235,6 +285,7 @@ class StudentRegistrationAndForcePasswordChangeTest extends TestCase
         $abstractUser->shouldReceive('getAvatar')->andReturn('https://lh3.googleusercontent.com/avatar.jpg');
 
         $provider = Mockery::mock('Laravel\Socialite\Two\GoogleProvider');
+        $provider->shouldReceive('redirectUrl')->andReturnSelf();
         $provider->shouldReceive('user')->andReturn($abstractUser);
 
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
