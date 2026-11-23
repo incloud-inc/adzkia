@@ -3,6 +3,7 @@
     $initialPrice = $defaultPackage ? (float) $defaultPackage->price : (float) $assessment->price;
     $initialPackageId = $defaultPackage ? $defaultPackage->id : 'null';
     $initialAttempts = $defaultPackage ? (int) $defaultPackage->attempts : 1;
+    $initialValidityDays = $defaultPackage ? (int) ($defaultPackage->validity_days ?? 10) : 10;
     $activeDriver = config('payment.default', 'kaserapay');
     $gatewayDisplayName = match($activeDriver) {
         'kaserapay' => 'Kasera Pay',
@@ -19,6 +20,7 @@
         selectedPackageId: {{ $initialPackageId }},
         basePrice: {{ $initialPrice }},
         selectedAttempts: {{ $initialAttempts }},
+        selectedValidityDays: {{ $initialValidityDays }},
         activeDriver: '{{ $activeDriver }}',
         calculateFee(method, amount) {
             if (this.activeDriver === 'kaserapay') {
@@ -133,9 +135,9 @@
                     <p class="text-amber-800">
                         Masa aktif sebelumnya berakhir pada <strong>{{ $access->expires_at?->format('d M Y') }}</strong>.
                         @if($access->availableAttempts() > 0)
-                            Anda masih memiliki <strong class="text-amber-950">{{ $access->availableAttempts() }} sisa percobaan</strong> lama. Sisa tersebut akan <strong>otomatis diakumulasikan</strong> dengan kuota paket baru yang Anda beli, serta masa aktif diperpanjang 35 hari!
+                            Anda masih memiliki <strong class="text-amber-950">{{ $access->availableAttempts() }} sisa percobaan</strong> lama. Sisa tersebut akan <strong>otomatis diakumulasikan</strong> dengan kuota paket baru yang Anda beli, serta masa aktif diperpanjang <span x-text="selectedValidityDays + ' hari'">{{ $initialValidityDays }} hari</span>!
                         @else
-                            Akses Anda telah habis. Pembelian paket baru akan menambahkan kuota percobaan dan memperpanjang masa aktif 35 hari.
+                            Akses Anda telah habis. Pembelian paket baru akan menambahkan kuota percobaan dan memperpanjang masa aktif <span x-text="selectedValidityDays + ' hari'">{{ $initialValidityDays }} hari</span>.
                         @endif
                     </p>
                 </div>
@@ -162,12 +164,12 @@
                                         <p class="text-[11px] text-gray-11">Pilih jumlah percobaan pengerjaan asesmen yang Anda butuhkan.</p>
                                     </div>
                                 </div>
-                                <span class="text-[11px] font-bold text-blue-11 bg-blue-2 border border-blue-4 px-2.5 py-0.5 rounded-full">Masa Aktif 35 Hari</span>
+                                <span class="text-[11px] font-bold text-blue-11 bg-blue-2 border border-blue-4 px-2.5 py-0.5 rounded-full" x-text="'Masa Aktif ' + selectedValidityDays + ' Hari'">Masa Aktif {{ $initialValidityDays }} Hari</span>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-{{ min($packages->count(), 3) }} gap-3">
                                 @foreach($packages as $pkg)
-                                    <div @click="selectedPackageId = {{ $pkg->id }}; basePrice = {{ (float)$pkg->price }}; selectedAttempts = {{ (int)$pkg->attempts }}; if(appliedCoupon) applyCoupon();"
+                                    <div @click="selectedPackageId = {{ $pkg->id }}; basePrice = {{ (float)$pkg->price }}; selectedAttempts = {{ (int)$pkg->attempts }}; selectedValidityDays = {{ (int)($pkg->validity_days ?? 10) }}; if(appliedCoupon) applyCoupon();"
                                          :class="selectedPackageId === {{ $pkg->id }} ? 'border-blue-8 bg-blue-2/40 ring-2 ring-blue-7 shadow-xs' : 'border-gray-6 bg-white hover:border-gray-7'"
                                          class="p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between relative group">
                                         <div class="space-y-1.5 mb-3">
@@ -175,7 +177,7 @@
                                                 <span class="font-bold text-xs text-gray-12">{{ $pkg->name }}</span>
                                                 <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-blue-3 text-blue-11">{{ $pkg->attempts }}x Ujian</span>
                                             </div>
-                                            <p class="text-[11px] text-gray-10">Masa aktif: 35 hari</p>
+                                            <p class="text-[11px] text-gray-10">Masa aktif: {{ $pkg->validity_days ?? 10 }} hari</p>
                                         </div>
                                         <div class="pt-2 border-t border-gray-4 flex items-center justify-between">
                                             <span class="font-display font-black text-sm text-blue-11">Rp {{ number_format($pkg->price, 0, ',', '.') }}</span>
@@ -487,7 +489,7 @@
                         @if(isset($packages) && $packages->count() > 0)
                             <div class="flex justify-between items-center">
                                 <span>Paket Dipilih</span>
-                                <span class="font-semibold text-blue-11" x-text="selectedAttempts + 'x Ujian (35 Hari)'"></span>
+                                <span class="font-semibold text-blue-11" x-text="selectedAttempts + 'x Ujian (' + selectedValidityDays + ' Hari)'">{{ $initialAttempts }}x Ujian ({{ $initialValidityDays }} Hari)</span>
                             </div>
                         @endif
                         <div class="flex justify-between items-center">

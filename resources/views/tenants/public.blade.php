@@ -324,19 +324,36 @@
                         </div>
                     </div>
 
-                    <!-- Stat 4: Lulus PTN -->
-                    <div class="flex items-center gap-2.5 p-2 sm:p-2.5 rounded-xl theme-inner border theme-border hover:border-emerald-400 transition">
-                        <div class="w-8 h-8 aspect-square rounded-lg theme-card border theme-border flex items-center justify-center text-emerald-500 shrink-0">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
-                                <polyline points="16 7 22 7 22 13"/>
+                    <!-- Stat 4: 4 Paket GRATIS Soal Asli UTBK (Mencolok & Tappable/Clickable Link ke Filter UTBK Gratis) -->
+                    <a href="{{ route('assessments.index', ['grade_level' => 'UTBK', 'price_type' => 'free']) }}"
+                       class="group flex items-center gap-2 sm:gap-2.5 p-2 sm:p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-50/90 hover:bg-emerald-100/90 hover:border-emerald-600 transition-all shadow-xs hover:shadow-md cursor-pointer active:scale-95 overflow-hidden"
+                       :class="currentTheme.isDark ? 'border-emerald-400/60 bg-emerald-950/40 hover:bg-emerald-900/50 hover:border-emerald-400' : 'border-emerald-500/50 bg-emerald-50/90 hover:bg-emerald-100/90 hover:border-emerald-600'"
+                       title="Klik untuk membuka 4 Paket GRATIS Soal Asli UTBK">
+                        <div class="w-8 h-8 aspect-square rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                            <!-- Icon Paket Hadiah / Gift Gratis -->
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="8" width="18" height="4" rx="1"/>
+                                <path d="M12 8v13"/>
+                                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+                                <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 4.8 0 0 1 12 8a4.8 4.8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
                             </svg>
                         </div>
-                        <div class="min-w-0">
-                            <span class="font-mono text-xs sm:text-sm font-extrabold theme-heading leading-tight block">98.8%</span>
-                            <span class="text-[10px] sm:text-[11px] font-semibold theme-subtext truncate block mt-0.5">Lulus PTN</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="font-mono text-xs sm:text-sm font-black leading-tight block truncate text-emerald-800"
+                                  :class="currentTheme.isDark ? 'text-emerald-300' : 'text-emerald-800'">
+                                4 Paket GRATIS
+                            </span>
+                            <span class="text-[10px] sm:text-[11px] font-bold truncate block mt-0.5 text-emerald-600"
+                                  :class="currentTheme.isDark ? 'text-emerald-400' : 'text-emerald-600'">
+                                Soal Asli UTBK
+                            </span>
                         </div>
-                    </div>
+                        <div class="text-emerald-500 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m9 18 6-6-6-6"/>
+                            </svg>
+                        </div>
+                    </a>
 
                 </div>
             </div>
