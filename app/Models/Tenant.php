@@ -338,6 +338,11 @@ class Tenant extends Model
             return true;
         }
 
+        // Asesmen buatan tenant lain (bukan kurasi Owner / Global / Mandatory) hanya tampil di tenant pembuatnya
+        if (! $assessment->isPlatformCurated()) {
+            return false;
+        }
+
         // Cek filter jenjang dari checklist branding tenant
         $grade = strtoupper(trim((string) $assessment->grade_level));
         $isUmum = empty($grade) || str_contains($grade, 'UMUM') || str_contains($grade, 'PRO') || $assessment->type === 'custom' || $assessment->type === 'umum';

@@ -191,7 +191,7 @@ class DashboardController extends Controller
         $studentsCount = $students->count();
 
         $allAssessments = Assessment::withoutGlobalScopes()
-            ->with('subject')
+            ->with(['subject', 'creator.tenants'])
             ->withCount(['sections', 'questions'])
             ->latest()
             ->get();

@@ -31,13 +31,15 @@ class TenantController extends Controller
             abort(403, 'Akses ke institusi / tenant ini sedang dinonaktifkan.');
         }
 
-        // 1. Ambil asesmen terkelompok dari database
+        // 1. Ambil asesmen terkelompok dari database (hanya milik tenant ini + kurasi Owner yang tampil di tenant ini)
         $rawAssessments = Assessment::withoutGlobalScopes()
             ->whereIn('status', ['published', 'active'])
-            ->with('subject')
+            ->with(['subject', 'creator.tenants'])
             ->withCount('questions')
             ->orderBy('id', 'desc')
-            ->get();
+            ->get()
+            ->filter(fn (Assessment $item): bool => $tenant->isAssessmentVisible($item))
+            ->values();
 
         $assessmentGroups = Assessment::getGroupedAssessments($tenant);
 

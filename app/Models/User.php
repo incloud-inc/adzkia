@@ -227,6 +227,10 @@ class User extends Authenticatable
      */
     public function isSuperUser(): bool
     {
+        if ($this->relationLoaded('tenants')) {
+            return $this->tenants->contains(fn (Tenant $tenant): bool => $tenant->pivot?->role === 'S');
+        }
+
         return $this->tenants()->wherePivot('role', 'S')->exists();
     }
 

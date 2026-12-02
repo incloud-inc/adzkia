@@ -216,10 +216,12 @@ class TenantBrandingController extends Controller
         // Asesmen kurasi Adzkia untuk konfigurasi ON/OFF (Level 3 Enterprise)
         $adzkiaAssessments = Assessment::withoutGlobalScopes()
             ->whereIn('status', ['published', 'active'])
-            ->with('subject')
+            ->with(['subject', 'creator.tenants'])
             ->orderBy('is_mandatory', 'desc')
             ->orderBy('id', 'desc')
-            ->get();
+            ->get()
+            ->filter(fn (Assessment $item): bool => $item->isPlatformCurated())
+            ->values();
 
         $palettes = self::getThemePalettes();
 

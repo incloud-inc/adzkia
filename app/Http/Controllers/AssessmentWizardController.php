@@ -565,6 +565,16 @@ class AssessmentWizardController extends Controller
     public function show(Assessment $assessment): View
     {
         $user = Auth::user();
+        if ($user && ! $user->isSuperUser() && ! $assessment->isPlatformCurated()) {
+            $activeTenantId = app()->has('currentTenant')
+                ? (int) app('currentTenant')->id
+                : (int) ($user->current_tenant_id ?? $user->tenants()->first()?->id ?? 0);
+
+            if ($assessment->tenant_id && $activeTenantId && (int) $assessment->tenant_id !== $activeTenantId) {
+                abort(403, 'Akses ditolak: Asesmen ini hanya tersedia di institusi/tenant pembuatnya.');
+            }
+        }
+
         if ($user && $user->isSuperUser()) {
             $assessment->load([
                 'subject',

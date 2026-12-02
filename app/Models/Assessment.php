@@ -260,6 +260,14 @@ class Assessment extends Model
     }
 
     /**
+     * Cek apakah asesmen merupakan kurasi platform ADZKIA yang boleh tayang lintas tenant.
+     */
+    public function isPlatformCurated(): bool
+    {
+        return $this->isOwnerCreated() || (bool) $this->is_mandatory || (bool) $this->is_global;
+    }
+
+    /**
      * Ambil asesmen dan kelompokkan ke UMUM (Card 4), SD, SMP, SMA.
      *
      * @return array{umum: Collection, sd: Collection, smp: Collection, sma: Collection}
@@ -273,7 +281,7 @@ class Assessment extends Model
             try {
                 $query = self::withoutGlobalScopes()
                     ->whereIn('status', ['published', 'active'])
-                    ->with(['subject'])
+                    ->with(['subject', 'creator.tenants'])
                     ->withCount(['sections', 'questions'])
                     ->orderBy('id', 'desc');
 

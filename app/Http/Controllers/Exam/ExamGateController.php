@@ -442,22 +442,22 @@ class ExamGateController extends Controller
             return;
         }
 
-        // 1. Asesmen Nasional / Global / Milik Pusat ADZKIA / Tanpa Tenant bebas diakses seluruh murid
-        $isGlobalCatalog = (bool) (
-            $assessment->is_global
-            || $assessment->is_mandatory
-            || is_null($assessment->tenant_id)
-            || $assessment->tenant_id === 1
-        );
-
-        if ($isGlobalCatalog) {
+        // 1. Asesmen Nasional / Global / Kurasi Owner ADZKIA bebas diakses seluruh murid
+        if ($assessment->isPlatformCurated()) {
             return;
         }
 
-        // 2. Jika asesmen terikat tenant spesifik:
+        // 2. Jika asesmen terikat tenant spesifik (buatan tenant):
         if ($assessment->tenant_id) {
+            $hostTenantId = app()->has('currentTenant') ? (int) app('currentTenant')->id : null;
+
+            // Jika diakses dari host subdomain/custom domain tenant lain, tolak akses
+            if ($hostTenantId && $hostTenantId !== (int) $assessment->tenant_id) {
+                abort(403, 'Akses ditolak: Ujian ini hanya tersedia di institusi pembuatnya.');
+            }
+
             // Jika user sudah berada pada tenant yang sama
-            if ($user->current_tenant_id === $assessment->tenant_id) {
+            if ((int) $user->current_tenant_id === (int) $assessment->tenant_id) {
                 return;
             }
 
@@ -477,25 +477,7 @@ class ExamGateController extends Controller
                 return;
             }
 
-            // Cek apakah tenant user mengizinkan asesmen ini
-            $userTenant = $user->currentTenant ?? $user->tenants()->first();
-            if ($userTenant && $userTenant->isAssessmentVisible($assessment)) {
-                return;
-            }
-
-            // Siswa terdaftar pada ekosistem berhak mengikuti ujian berstatus published
-            if (! $user->isTeacher() && ! $user->isAdmin()) {
-                if (! $user->tenants()->where('tenants.id', $assessment->tenant_id)->exists()) {
-                    $user->tenants()->attach($assessment->tenant_id, ['role' => 'U']);
-                }
-                if (! $user->current_tenant_id) {
-                    $user->update(['current_tenant_id' => $assessment->tenant_id]);
-                }
-
-                return;
-            }
-
-            abort(403, 'Anda tidak terdaftar pada ujian ini.');
+            abort(403, 'Akses ditolak: Ujian ini hanya tersedia di institusi/tenant pembuatnya.');
         }
     }
 

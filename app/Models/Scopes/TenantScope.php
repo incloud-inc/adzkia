@@ -67,33 +67,48 @@ class TenantScope implements Scope
 
             if (get_class($model) === Assessment::class) {
                 $tenant = $this->resolveTenant($tenantId);
+                $table = $model->getTable();
 
-                $builder->where(function ($query) use ($model, $tenantId, $tenant) {
+                $builder->where(function ($query) use ($table, $tenantId, $tenant) {
                     // 1. Asesmen milik tenant sendiri
-                    $query->where($model->getTable().'.tenant_id', '=', $tenantId);
+                    $query->where($table.'.tenant_id', '=', $tenantId);
 
-                    // 2. Asesmen yang sudah dibeli / dimiliki aksesnya oleh user saat ini
+                    // Kondisi asesmen kurasi platform / Owner ADZKIA yang diizinkan tampil lintas tenant
+                    $platformCondition = function ($ownerQ) use ($table): void {
+                        $ownerQ->where($table.'.is_mandatory', true)
+                            ->orWhere($table.'.is_global', true)
+                            ->orWhereNull($table.'.tenant_id')
+                            ->orWhereNull($table.'.created_by')
+                            ->orWhereRaw("EXISTS (SELECT 1 FROM tenant_user WHERE tenant_user.user_id = {$table}.created_by AND tenant_user.role = 'S')");
+                    };
+
+                    // 2. Asesmen platform yang sudah dibeli / dimiliki aksesnya oleh user saat ini
                     if (Auth::check()) {
-                        $query->orWhereRaw('EXISTS (SELECT 1 FROM user_assessment_accesses WHERE user_assessment_accesses.assessment_id = '.$model->getTable().'.id AND user_assessment_accesses.user_id = ?)', [Auth::id()]);
+                        $query->orWhere(function ($accessQ) use ($table, $platformCondition): void {
+                            $accessQ->whereRaw("EXISTS (SELECT 1 FROM user_assessment_accesses WHERE user_assessment_accesses.assessment_id = {$table}.id AND user_assessment_accesses.user_id = ?)", [Auth::id()])
+                                ->where($platformCondition);
+                        });
                     }
 
-                    // 3. Asesmen Berbayar Terbit (Marketplace terbuka dapat dibeli oleh siapapun dari semua tenant)
-                    $query->orWhere(function ($paidQ) use ($model) {
-                        $paidQ->where($model->getTable().'.price_type', 'paid')
-                            ->where($model->getTable().'.status', 'published');
+                    // 3. Asesmen Berbayar Terbit kurasi Owner / Global
+                    $query->orWhere(function ($paidQ) use ($table, $platformCondition): void {
+                        $paidQ->where($table.'.price_type', 'paid')
+                            ->where($table.'.status', 'published')
+                            ->where($platformCondition);
                     });
 
                     // 4. Asesmen dari Owner (Adzkia)
                     if ($tenant) {
-                        $query->orWhere(function ($q) use ($model, $tenant) {
-                            $q->where(function ($subQ) use ($model) {
-                                $subQ->where(function ($ownerQ) use ($model) {
-                                    $ownerQ->whereNull($model->getTable().'.tenant_id')
-                                        ->orWhere($model->getTable().'.tenant_id', 1)
-                                        ->orWhereRaw('EXISTS (SELECT 1 FROM tenant_user WHERE tenant_user.tenant_id = '.$model->getTable().'.tenant_id AND tenant_user.role = \'S\')');
-                                })->where(function ($mandQ) use ($model) {
-                                    $mandQ->where($model->getTable().'.is_mandatory', true)
-                                        ->orWhere($model->getTable().'.is_global', true);
+                        $query->orWhere(function ($q) use ($table, $tenant): void {
+                            $q->where(function ($subQ) use ($table): void {
+                                $subQ->where(function ($ownerQ) use ($table): void {
+                                    $ownerQ->whereNull($table.'.tenant_id')
+                                        ->orWhere($table.'.tenant_id', 1)
+                                        ->orWhereNull($table.'.created_by')
+                                        ->orWhereRaw("EXISTS (SELECT 1 FROM tenant_user WHERE tenant_user.user_id = {$table}.created_by AND tenant_user.role = 'S')");
+                                })->where(function ($mandQ) use ($table): void {
+                                    $mandQ->where($table.'.is_mandatory', true)
+                                        ->orWhere($table.'.is_global', true);
                                 });
                             });
 
@@ -103,9 +118,9 @@ class TenantScope implements Scope
                                 $enabledMap = $settings['adzkia_assessments_enabled'] ?? [];
                                 $enabledIds = array_keys(array_filter($enabledMap));
 
-                                $q->where(function ($sub) use ($model, $enabledIds) {
-                                    $sub->where($model->getTable().'.is_mandatory', true)
-                                        ->orWhereIn($model->getTable().'.id', $enabledIds);
+                                $q->where(function ($sub) use ($table, $enabledIds): void {
+                                    $sub->where($table.'.is_mandatory', true)
+                                        ->orWhereIn($table.'.id', $enabledIds);
                                 });
                             }
                             // Starter & Pro otomatis mendapatkan semua asesmen Owner
