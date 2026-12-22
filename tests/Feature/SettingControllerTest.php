@@ -36,16 +36,16 @@ class SettingControllerTest extends TestCase
         $response = $this->actingAs($owner)->post(route('settings.update'), [
             'payment_driver' => 'ipaymu',
             'upload_disk' => 'r2',
-            'ipaymu_va' => '1179001329983555',
-            'ipaymu_api_key' => 'CEF02541-DB54-48EE-84C1-B96DD1FF0BB4',
+            'ipaymu_va' => 'TEST-IPAYMU-VA',
+            'ipaymu_api_key' => 'TEST-IPAYMU-API-KEY',
             'ipaymu_sandbox' => '0',
         ]);
 
         $response->assertRedirect(route('settings.index').'#storage');
         $response->assertSessionHas('success');
         $this->assertSame('ipaymu', SystemSetting::get('PAYMENT_GATEWAY_DRIVER'));
-        $this->assertSame('1179001329983555', SystemSetting::get('IPAYMU_VA'));
-        $this->assertSame('CEF02541-DB54-48EE-84C1-B96DD1FF0BB4', SystemSetting::get('IPAYMU_API_KEY'));
+        $this->assertSame('TEST-IPAYMU-VA', SystemSetting::get('IPAYMU_VA'));
+        $this->assertSame('TEST-IPAYMU-API-KEY', SystemSetting::get('IPAYMU_API_KEY'));
     }
 
     public function test_super_user_can_update_google_oauth_credentials(): void

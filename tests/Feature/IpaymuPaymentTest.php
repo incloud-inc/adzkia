@@ -22,8 +22,8 @@ class IpaymuPaymentTest extends TestCase
         parent::setUp();
 
         Config::set('payment.default', 'ipaymu');
-        Config::set('payment.gateways.ipaymu.va', '1179001329983555');
-        Config::set('payment.gateways.ipaymu.api_key', 'CEF02541-DB54-48EE-84C1-B96DD1FF0BB4');
+        Config::set('payment.gateways.ipaymu.va', 'TEST-IPAYMU-VA');
+        Config::set('payment.gateways.ipaymu.api_key', 'TEST-IPAYMU-API-KEY');
         Config::set('payment.gateways.ipaymu.sandbox', false);
         Config::set('payment.gateways.ipaymu.base_url', 'https://my.ipaymu.com/api/v2/');
     }
@@ -201,7 +201,7 @@ class IpaymuPaymentTest extends TestCase
         $response = $this->actingAs($student)->get(route('orders.show', $order));
 
         $response->assertOk();
-        $response->assertSeeText('Portal Pembayaran Digital (iPaymu)');
+        $response->assertSeeText('Pembayaran QRIS iPaymu');
         $response->assertSee('https://payment.ipaymu.com/#/test-url-123');
     }
 

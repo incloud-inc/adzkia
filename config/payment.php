@@ -11,8 +11,8 @@ return [
 
     'gateways' => [
         'ipaymu' => [
-            'va' => env('IPAYMU_VA', '1179001329983555'),
-            'api_key' => env('IPAYMU_API_KEY', 'CEF02541-DB54-48EE-84C1-B96DD1FF0BB4'),
+            'va' => env('IPAYMU_VA', ''),
+            'api_key' => env('IPAYMU_API_KEY', ''),
             'sandbox' => env('IPAYMU_SANDBOX', false),
             'base_url' => env('IPAYMU_SANDBOX', false)
                 ? 'https://sandbox.ipaymu.com/api/v2/'

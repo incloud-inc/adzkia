@@ -266,15 +266,15 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-gray-12 mb-1">Nomor Virtual Account (VA)</label>
-                            <input type="text" name="ipaymu_va" value="{{ old('ipaymu_va', $ipaymuConfig['va'] ?? '1179001329983555') }}"
-                                   placeholder="Contoh: 1179001329983555"
+                            <input type="text" name="ipaymu_va" value="{{ old('ipaymu_va', $ipaymuConfig['va'] ?? '') }}"
+                                   placeholder="Masukkan nomor Virtual Account iPaymu"
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-gray-6 text-sm text-gray-12 font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-12 mb-1">API Key</label>
                             <div class="relative">
-                                <input :type="showIpaymuKey ? 'text' : 'password'" name="ipaymu_api_key" value="{{ old('ipaymu_api_key', $ipaymuConfig['api_key'] ?? 'CEF02541-DB54-48EE-84C1-B96DD1FF0BB4') }}"
-                                       placeholder="Contoh: CEF02541-DB54-48EE-84C1-B96DD1FF0BB4"
+                                <input :type="showIpaymuKey ? 'text' : 'password'" name="ipaymu_api_key" value="{{ old('ipaymu_api_key', $ipaymuConfig['api_key'] ?? '') }}"
+                                       placeholder="Masukkan API Key iPaymu"
                                        class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-gray-6 text-sm text-gray-12 font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500">
                                 <button type="button" @click="showIpaymuKey = !showIpaymuKey" class="absolute right-3 top-2.5 text-gray-9 hover:text-gray-12">
                                     <x-radix-icon name="eye-open" class="w-4 h-4" x-show="!showIpaymuKey" />

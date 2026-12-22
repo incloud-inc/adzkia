@@ -23,8 +23,8 @@ class SettingController extends Controller
     {
         $currentDriver = $this->getSettingValue('PAYMENT_GATEWAY_DRIVER', 'payment.default', 'ipaymu');
         $ipaymuConfig = [
-            'va' => $this->getSettingValue('IPAYMU_VA', 'payment.gateways.ipaymu.va', '1179001329983555'),
-            'api_key' => $this->getSettingValue('IPAYMU_API_KEY', 'payment.gateways.ipaymu.api_key', 'CEF02541-DB54-48EE-84C1-B96DD1FF0BB4'),
+            'va' => $this->getSettingValue('IPAYMU_VA', 'payment.gateways.ipaymu.va', ''),
+            'api_key' => $this->getSettingValue('IPAYMU_API_KEY', 'payment.gateways.ipaymu.api_key', ''),
             'sandbox' => filter_var($this->getSettingValue('IPAYMU_SANDBOX', 'payment.gateways.ipaymu.sandbox', 'false'), FILTER_VALIDATE_BOOLEAN),
         ];
         $tripayConfig = [
@@ -278,8 +278,8 @@ class SettingController extends Controller
 
         $envUpdates = [
             'PAYMENT_GATEWAY_DRIVER' => $validated['payment_driver'],
-            'IPAYMU_VA' => $validated['ipaymu_va'] ?? '1179001329983555',
-            'IPAYMU_API_KEY' => $validated['ipaymu_api_key'] ?? 'CEF02541-DB54-48EE-84C1-B96DD1FF0BB4',
+            'IPAYMU_VA' => $validated['ipaymu_va'] ?? $this->getSettingValue('IPAYMU_VA', 'payment.gateways.ipaymu.va', ''),
+            'IPAYMU_API_KEY' => $validated['ipaymu_api_key'] ?? $this->getSettingValue('IPAYMU_API_KEY', 'payment.gateways.ipaymu.api_key', ''),
             'IPAYMU_SANDBOX' => $request->has('ipaymu_sandbox') ? 'true' : 'false',
             'TRIPAY_MERCHANT_CODE' => $validated['tripay_merchant_code'] ?? '',
             'TRIPAY_API_KEY' => $validated['tripay_api_key'] ?? '',
@@ -549,8 +549,8 @@ class SettingController extends Controller
                 }
 
             case 'payment-ipaymu':
-                $va = $request->input('ipaymu_va') ?: $this->getSettingValue('IPAYMU_VA', 'payment.gateways.ipaymu.va', '1179001329983555');
-                $apiKey = $request->input('ipaymu_api_key') ?: $this->getSettingValue('IPAYMU_API_KEY', 'payment.gateways.ipaymu.api_key', 'CEF02541-DB54-48EE-84C1-B96DD1FF0BB4');
+                $va = $request->input('ipaymu_va') ?: $this->getSettingValue('IPAYMU_VA', 'payment.gateways.ipaymu.va', '');
+                $apiKey = $request->input('ipaymu_api_key') ?: $this->getSettingValue('IPAYMU_API_KEY', 'payment.gateways.ipaymu.api_key', '');
                 $isSandbox = $request->has('ipaymu_sandbox')
                     ? filter_var($request->input('ipaymu_sandbox'), FILTER_VALIDATE_BOOLEAN)
                     : filter_var($this->getSettingValue('IPAYMU_SANDBOX', 'payment.gateways.ipaymu.sandbox', 'false'), FILTER_VALIDATE_BOOLEAN);

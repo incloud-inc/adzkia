@@ -568,6 +568,9 @@ class PaymentGatewayService
     {
         $driver = config('payment.default', 'kaserapay');
         $methodConfig = config("payment.methods.{$methodCode}", []);
+        $flat = (float) ($methodConfig['fee_flat'] ?? ($methodConfig['fee'] ?? 0));
+        $percent = (float) ($methodConfig['fee_percent'] ?? 0);
+        $min = (float) ($methodConfig['fee_min'] ?? 0);
 
         // Khusus kanal Kasera Pay QRIS menggunakan skema biaya Kasera Pay:
         // Sampai Rp 1.000.000: 0,7% + Rp 250
