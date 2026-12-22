@@ -37,6 +37,9 @@ class ConfigureSessionDomainForHost
         } else {
             // Central domain & its subdomains in non-localhost (e.g. *.adzkia.id)
             $configuredDomain = config('session.domain') ?: env('SESSION_DOMAIN');
+            if (in_array($configuredDomain, ['.localhost', 'localhost'], true)) {
+                $configuredDomain = null;
+            }
             $sessionDomain = $configuredDomain ?: ($baseDomain !== 'localhost' ? '.'.$baseDomain : null);
             config(['session.domain' => $sessionDomain]);
         }

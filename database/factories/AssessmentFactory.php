@@ -20,7 +20,7 @@ class AssessmentFactory extends Factory
             'subject_id' => Subject::factory(),
             'created_by' => User::factory(),
             'title' => 'Ujian '.$this->faker->words(3, true),
-            'type' => $this->faker->randomElement(['ph', 'pts', 'pas', 'utbk', 'toefl']),
+            'type' => $this->faker->randomElement(['ph', 'pts', 'pas', 'utbk']),
             'grade_level' => $this->faker->randomElement(['10', '11', '12']),
             'description' => $this->faker->paragraph(),
             'duration_minutes' => 90,

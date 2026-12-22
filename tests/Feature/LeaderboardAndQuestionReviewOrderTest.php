@@ -98,12 +98,13 @@ class LeaderboardAndQuestionReviewOrderTest extends TestCase
     {
         $tenant = Tenant::factory()->create();
         $student = User::factory()->create(['current_tenant_id' => $tenant->id]);
-        $subject = Subject::factory()->create();
+        $subject = Subject::factory()->create(['name' => 'Matematika', 'code' => 'MTK']);
 
         $assessment = Assessment::factory()->create([
             'tenant_id' => $tenant->id,
             'subject_id' => $subject->id,
             'title' => 'Ujian Urutan Stimulus',
+            'type' => 'utbk',
             'status' => 'published',
         ]);
 
