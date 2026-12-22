@@ -104,7 +104,7 @@ class StudentDashboardAndProfileTest extends TestCase
         $response = $this->actingAs($user)->get(route('exam.history'));
 
         $response->assertStatus(200);
-        $response->assertSee('Riwayat &amp; Hasil Ujian Siswa', false);
+        $response->assertSee('Riwayat &amp; Hasil Asesmen Siswa', false);
     }
 
     public function test_user_can_update_profile_with_dot_dash_and_underscore_in_username(): void
@@ -510,8 +510,8 @@ class StudentDashboardAndProfileTest extends TestCase
         // Akses halaman pembahasan
         $reviewResponse = $this->actingAs($student)->get(route('exam.result', $session->uuid));
         $reviewResponse->assertStatus(200);
-        $reviewResponse->assertSee('ANALISA UJIAN');
-        $reviewResponse->assertSee('KEMBALI KE DASHBOARD');
+        $reviewResponse->assertSee('title="Analisa Asesmen"', false);
+        $reviewResponse->assertSee('title="Kembali ke Dashboard"', false);
         $reviewResponse->assertSee('window.__reviewData', false);
     }
 
@@ -579,10 +579,10 @@ class StudentDashboardAndProfileTest extends TestCase
             'points_awarded' => 10.0,
         ]);
 
-        // 1. History shows Analisa Ujian button in AKSI column
+        // 1. History shows Analisa Asesmen button in AKSI column
         $historyRes = $this->actingAs($student)->get(route('exam.history'));
         $historyRes->assertStatus(200);
-        $historyRes->assertSee('Analisa Ujian');
+        $historyRes->assertSee('Analisa Asesmen');
         $historyRes->assertSee(route('exam.analysis', $session->uuid));
 
         // 2. Student can access exam analysis page

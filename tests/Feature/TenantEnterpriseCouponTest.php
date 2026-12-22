@@ -178,8 +178,9 @@ class TenantEnterpriseCouponTest extends TestCase
         $this->assertEquals('DISKON20', $order->coupon_code_snapshot);
         $this->assertEquals(100000.00, (float) $order->price_amount);
         $this->assertEquals(20000.00, (float) $order->discount_amount);
-        $this->assertEquals(1000.00, (float) $order->admin_fee);
-        $this->assertEquals(81000.00, (float) $order->total_amount);
+        // Kasera Pay QRIS: 0,7% x Rp 80.000 + Rp 250 = Rp 810
+        $this->assertEquals(810.00, (float) $order->admin_fee);
+        $this->assertEquals(80810.00, (float) $order->total_amount);
         $this->assertEquals(25000.00, (float) $order->platform_revenue_amount);
         $this->assertEquals(55000.00, (float) $order->tenant_revenue_amount);
 

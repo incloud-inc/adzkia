@@ -13,6 +13,7 @@ use App\Models\WalletTransaction;
 use App\Services\Payment\PaymentGatewayService;
 use App\Services\Payment\RevenueDistributionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -55,6 +56,22 @@ class MonetizationAndRevenueShareTest extends TestCase
 
     public function test_student_can_checkout_paid_assessment_and_receive_payment_instructions(): void
     {
+        Config::set('payment.default', 'kaserapay');
+        Config::set('payment.gateways.kaserapay.api_key', 'kp_test_kaserapay_sample_key_123');
+        Http::fake([
+            'https://pay.kasera.id/v1/transactions' => Http::response([
+                'id' => 'payreq_test_monetization_001',
+                'status' => 'pending',
+                'amount' => 151300,
+                'payment' => [
+                    'type' => 'qr',
+                    'qr_string' => '00020101021226680016ID.CO.KASERA.WWW0118936000000000000001',
+                    'qr_url' => 'https://pay.kasera.id/qr/payreq_test_monetization_001.png',
+                ],
+                'checkout_url' => 'https://pay.kasera.id/checkout/payreq_test_monetization_001',
+            ], 200),
+        ]);
+
         $tenant = Tenant::factory()->create(['plan' => 'premium']);
         $student = User::factory()->create(['current_tenant_id' => $tenant->id]);
         $student->tenants()->attach($tenant->id, ['role' => 'U']);

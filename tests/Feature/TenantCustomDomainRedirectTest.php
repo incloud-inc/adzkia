@@ -85,9 +85,11 @@ class TenantCustomDomainRedirectTest extends TestCase
         ]);
         $tenant->users()->attach($student->id, ['role' => 'U']);
 
-        // 1. Mengunjungi /dashboard dari domain utama harus redirect ke portal domain pribadi
+        // 1. Mengunjungi /dashboard dari domain utama harus redirect ke alur SSO domain pribadi
         $responseDashboard = $this->actingAs($student)->get('http://localhost:8000/dashboard');
-        $responseDashboard->assertRedirect('http://ujian.prestasi.ac.id:8000');
+        $dashboardLocation = (string) $responseDashboard->headers->get('Location');
+        $this->assertStringStartsWith('http://ujian.prestasi.ac.id:8000/sso/verify?', $dashboardLocation);
+        $this->assertStringContainsString('redirect=%2Fdashboard', $dashboardLocation);
 
         // 2. Mengunjungi /profile dari domain utama harus redirect ke profil murid di domain pribadi
         $responseProfile = $this->actingAs($student)->get('http://localhost:8000/profile');

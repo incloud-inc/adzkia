@@ -29,7 +29,7 @@ class PageTitleRenderTest extends TestCase
 
         $response->assertOk();
         // HTML <title> should escape ampersand once to &amp;, never &amp;amp;
-        $response->assertSee('<title>Riwayat Ujian &amp; Hasil Belajar Siswa - ADZKIA</title>', false);
+        $response->assertSee('<title>Riwayat Asesmen &amp; Hasil Belajar Siswa - ADZKIA</title>', false);
         $response->assertDontSee('&amp;amp;', false);
     }
 
@@ -50,7 +50,7 @@ class PageTitleRenderTest extends TestCase
             ->get('http://dikdasmen.localhost:8000/settings');
 
         $response->assertOk();
-        $response->assertSee('<title>Pengaturan Sistem &amp; Payment Gateway - ADZKIA</title>', false);
+        $response->assertSee('<title>Pengaturan Sistem, Storage R2 &amp; Payment Gateway - ADZKIA</title>', false);
         $response->assertDontSee('&amp;amp;', false);
     }
 }

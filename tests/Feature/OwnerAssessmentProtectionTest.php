@@ -98,9 +98,8 @@ class OwnerAssessmentProtectionTest extends TestCase
 
         $response->assertOk();
 
-        // Asesmen buatan Owner: judul terlihat + badge Kurasi ADZKIA, tetapi form/tombol hapus tidak ada
+        // Asesmen buatan Owner: judul terlihat, tetapi form/tombol hapus tidak ada
         $response->assertSee('Tryout Nasional UTBK Adzkia');
-        $response->assertSee('Kurasi ADZKIA');
         $response->assertDontSee('action="'.route('assessments.destroy', $this->ownerAssessment).'"', false);
 
         // Asesmen mandiri buatan Enterprise: form/tombol hapus MUNCUL
