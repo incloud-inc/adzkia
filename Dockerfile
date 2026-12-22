@@ -23,7 +23,7 @@ FROM composer:2 AS composer-builder
 
 WORKDIR /app
 
-COPY composer*.json ./
+COPY composer.json composer.lock ./
 RUN composer install \
     --no-dev \
     --no-interaction \

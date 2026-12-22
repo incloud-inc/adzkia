@@ -46,13 +46,22 @@ use App\Http\Middleware\EnsureCanManageAssessments;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Route;
 
-// 1. Sub-Domain Routing (Portal Tenant & Profil Publik)
 $domain = config('app.url_base_domain', 'localhost');
-Route::domain('{subdomain}.'.$domain)->middleware('web')->group(function () {
-    Route::get('/', [TenantController::class, 'showPublic'])->name('tenant.portal');
 
-    Route::get('/@{username}', [ProfileController::class, 'showPublicTenant'])->name('tenant.student.profile');
+// 0. WWW Alias (sajikan landing page pusat, bukan portal tenant)
+Route::domain('www.'.$domain)->middleware('web')->group(function () {
+    Route::get('/', [LandingPageController::class, 'index'])->name('home.www');
 });
+
+// 1. Sub-Domain Routing (Portal Tenant & Profil Publik)
+Route::domain('{subdomain}.'.$domain)
+    ->where(['subdomain' => '(?!www$).+'])
+    ->middleware('web')
+    ->group(function () {
+        Route::get('/', [TenantController::class, 'showPublic'])->name('tenant.portal');
+
+        Route::get('/@{username}', [ProfileController::class, 'showPublicTenant'])->name('tenant.student.profile');
+    });
 
 // 2. Global Publik (Redirect Hybrid / Global View)
 Route::middleware('web')->group(function () {

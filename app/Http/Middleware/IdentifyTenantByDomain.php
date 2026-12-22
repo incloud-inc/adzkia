@@ -20,11 +20,12 @@ class IdentifyTenantByDomain
     {
         $host = $request->getHost();
 
-        // Base domains for the central portal
-        $centralDomains = ['adzkia.test', 'adzkia.id', 'localhost', '127.0.0.1'];
+        // Base domains for the central portal (including the "www" alias)
+        $centralDomains = ['adzkia.test', 'www.adzkia.test', 'adzkia.id', 'www.adzkia.id', 'localhost', '127.0.0.1'];
         $baseDomain = config('app.url_base_domain', 'localhost');
         if (! in_array($baseDomain, $centralDomains, true)) {
             $centralDomains[] = $baseDomain;
+            $centralDomains[] = 'www.'.$baseDomain;
         }
 
         if (! in_array($host, $centralDomains, true)) {

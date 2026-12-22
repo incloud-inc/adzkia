@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class LandingPageTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test the Landing Page displays all required headlines, meta tags, and horizontal cards.
      */
@@ -83,5 +86,13 @@ class LandingPageTest extends TestCase
         // 7. Soft selling CTA
         $response->assertSee('Siap Menghadirkan Standar Asesmen Terbaik untuk Murid Anda?');
         $response->assertSee('adzkia.tryout@gmail.com');
+    }
+
+    public function test_www_subdomain_serves_central_landing_page_instead_of_tenant_404(): void
+    {
+        $response = $this->get('http://www.localhost/');
+
+        $response->assertStatus(200);
+        $response->assertSee('<title>Aplikasi Ujian/Asesmen - ADZKIA CBT | Bank Soal ASLI & Pembahasan AI</title>', false);
     }
 }

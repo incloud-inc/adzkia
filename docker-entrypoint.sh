@@ -106,7 +106,7 @@ if [ "$QUEUE_CONNECTION" != "sync" ] && [ "$QUEUE_CONNECTION" != "null" ]; then
     echo ">> Starting background Laravel Queue Worker (${QUEUE_CONNECTION:-redis})..."
     (
         while true; do
-            php artisan queue:work "${QUEUE_CONNECTION:-redis}" --sleep=3 --tries=3 --timeout=120 --max-jobs=500 --memory=256
+            php artisan queue:work "${QUEUE_CONNECTION:-redis}" --sleep=3 --tries=3 --timeout=120 --max-jobs=500 --memory=256 || true
             sleep 2
         done
     ) > /app/storage/logs/queue-worker.log 2>&1 &
