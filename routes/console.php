@@ -7,10 +7,15 @@ use App\Models\QuestionGroup;
 use App\Models\QuestionOption;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Schedule::command('exam:finalize-expired')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
 
 Artisan::command('assessments:insert-grade12-image', function () {
     $imageMarkdown = "\n\n![segitiga siku-siku.webp](/media/r2/asesmen/YQqjHBJTCflSIP1XktU3a3kwHa7kjt0Tk1pikv0h.webp)\n\n";

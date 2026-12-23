@@ -50,8 +50,8 @@ class ProctoringController extends Controller
 
         $sessions = $query->latest('updated_at')->get();
 
-        $lockedCount = $sessions->where('status', 'interrupted_locked')->count();
-        $inProgressCount = $sessions->where('status', 'in_progress')->count();
+        $lockedCount = $sessions->filter(fn (ExamSession $s) => $s->status === 'interrupted_locked' && ! $s->isExpired())->count();
+        $inProgressCount = $sessions->filter(fn (ExamSession $s) => $s->status === 'in_progress' && ! $s->isExpired())->count();
         $completedCount = $sessions->where('status', 'completed')->count();
         $violationStudentsCount = $sessions->filter(function ($s) {
             $isVerified = (bool) data_get($s->meta, 'is_verified_by_proctor', false);
