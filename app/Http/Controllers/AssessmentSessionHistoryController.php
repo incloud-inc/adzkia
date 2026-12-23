@@ -103,8 +103,8 @@ class AssessmentSessionHistoryController extends Controller
         }
 
         $totalSessions = (clone $baseScopeQuery)->count();
-        $inProgressCount = (clone $baseScopeQuery)->where('status', 'in_progress')->count();
-        $lockedCount = (clone $baseScopeQuery)->where('status', 'interrupted_locked')->count();
+        $inProgressCount = (clone $baseScopeQuery)->where('status', 'in_progress')->liveUnfinished()->count();
+        $lockedCount = (clone $baseScopeQuery)->where('status', 'interrupted_locked')->liveUnfinished()->count();
         $completedCount = (clone $baseScopeQuery)->where('status', 'completed')->count();
 
         // Selected Assessment details (for initial combobox display)

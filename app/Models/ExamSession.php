@@ -13,6 +13,12 @@ class ExamSession extends Model
 {
     use HasFactory;
 
+    /**
+     * Batas waktu aktivitas terakhir agar sesi masih dianggap benar-benar aktif.
+     * Heartbeat client berjalan setiap 60 detik, sehingga 10 menit memberi toleransi aman.
+     */
+    public const ACTIVE_ACTIVITY_WINDOW_MINUTES = 10;
+
     protected $fillable = [
         'uuid',
         'assessment_id',
@@ -211,17 +217,32 @@ class ExamSession extends Model
     }
 
     /**
+     * Filter sesi yang belum selesai, belum kedaluwarsa, dan masih mengirim aktivitas terbaru.
+     * Mencegah sesi lama yang ditinggalkan siswa tetap terhitung sebagai "sedang ujian".
+     */
+    public function scopeLiveUnfinished(Builder $query): Builder
+    {
+        return $query
+            ->whereNull('completed_at')
+            ->where(function (Builder $q) {
+                $q->whereNull('meta->finalize_reason');
+            })
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '>', now())
+            ->whereNotNull('last_activity_at')
+            ->where('last_activity_at', '>=', now()->subMinutes(self::ACTIVE_ACTIVITY_WINDOW_MINUTES));
+    }
+
+    /**
      * Query builder terpusat untuk mendeteksi seluruh sesi siswa yang sedang aktif ujian.
-     * Mencakup status 'in_progress' dan 'interrupted_locked' yang belum selesai dikerjakan.
+     * Mencakup status 'in_progress' dan 'interrupted_locked' yang belum selesai, belum kedaluwarsa,
+     * dan memiliki aktivitas terbaru.
      */
     public static function activeExamQuery(?int $tenantId = null, ?User $user = null): Builder
     {
         $query = static::query()
             ->whereIn('status', ['in_progress', 'interrupted_locked'])
-            ->whereNull('completed_at')
-            ->where(function ($q) {
-                $q->whereNull('meta->finalize_reason');
-            });
+            ->liveUnfinished();
 
         if ($user && ! $user->isSuperUser()) {
             if ($tenantId) {
