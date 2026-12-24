@@ -56,7 +56,7 @@ chown -R www-data:www-data /app/.env /app/storage /app/bootstrap/cache || true
 chmod 664 /app/.env || true
 
 # Run database migrations first so all system tables are ready
-if [ "$AUTO_MIGRATE" = "true" ] || [ "$RUN_MIGRATIONS" = "true" ]; then
+if [ "$AUTO_MIGRATE" = "true" ] || [ "$RUN_MIGRATIONS" = "true" ] || grep -q '^AUTO_MIGRATE=true' /app/.env 2>/dev/null || grep -q '^RUN_MIGRATIONS=true' /app/.env 2>/dev/null; then
     echo ">> Running database migrations..."
     php artisan migrate --force || true
 fi
