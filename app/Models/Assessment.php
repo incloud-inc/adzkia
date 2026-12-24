@@ -324,6 +324,7 @@ class Assessment extends Model
                     || stripos($grade, 'TKA SMP') !== false
                     || stripos($grade, 'TKA SMA') !== false
                     || stripos($grade, 'UTBK SNBT') !== false
+                    || stripos($grade, 'SKD CPNS & Kedinasan') !== false
                     || stripos($grade, 'SKD Kedinasan & CPNS') !== false;
             });
 
@@ -380,11 +381,12 @@ class Assessment extends Model
                     || $item->type === 'utbk';
             });
 
-            // 9. Asesmen SKD Kedinasan & CPNS
+            // 9. Asesmen SKD CPNS & Kedinasan (dukung label lama untuk kompatibilitas)
             $skd = $all->filter(function ($item) {
                 $grade = trim((string) $item->grade_level);
 
-                return strcasecmp($grade, 'SKD Kedinasan & CPNS') === 0
+                return strcasecmp($grade, 'SKD CPNS & Kedinasan') === 0
+                    || strcasecmp($grade, 'SKD Kedinasan & CPNS') === 0
                     || $item->type === 'skd';
             });
 
