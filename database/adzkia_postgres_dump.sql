@@ -104,7 +104,7 @@ INSERT INTO "grade_levels" ("id", "group", "name", "value", "order", "is_active"
 INSERT INTO "grade_levels" ("id", "group", "name", "value", "order", "is_active", "created_at", "updated_at") VALUES (16, E'PRO', E'TKA SMP', E'TKASMP', 15, TRUE, E'2026-10-10 01:12:56', E'2026-10-10 01:12:56');
 INSERT INTO "grade_levels" ("id", "group", "name", "value", "order", "is_active", "created_at", "updated_at") VALUES (17, E'PRO', E'TKA SMA', E'TKASMA', 16, TRUE, E'2026-10-10 01:13:16', E'2026-10-10 01:13:16');
 INSERT INTO "grade_levels" ("id", "group", "name", "value", "order", "is_active", "created_at", "updated_at") VALUES (18, E'PRO', E'UTBK SNBT', E'UTBK', 17, TRUE, E'2026-10-10 01:14:13', E'2026-10-10 01:14:13');
-INSERT INTO "grade_levels" ("id", "group", "name", "value", "order", "is_active", "created_at", "updated_at") VALUES (19, E'PRO', E'SKD Kedinasan & CPNS', E'SKD', 18, TRUE, E'2026-10-10 01:14:43', E'2026-10-10 01:14:43');
+INSERT INTO "grade_levels" ("id", "group", "name", "value", "order", "is_active", "created_at", "updated_at") VALUES (19, E'PRO', E'SKD CPNS & Kedinasan', E'SKD', 18, TRUE, E'2026-10-10 01:14:43', E'2026-10-10 01:14:43');
 
 -- -------------------------------------------------------------
 -- Table: dichotomy_presets (9 rows)
