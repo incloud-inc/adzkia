@@ -345,6 +345,15 @@ class Tenant extends Model
 
         // Cek filter jenjang dari checklist branding tenant
         $grade = strtoupper(trim((string) $assessment->grade_level));
+        $isSkd = str_contains($grade, 'SKD')
+            || str_contains($grade, 'CPNS')
+            || str_contains($grade, 'KEDINASAN')
+            || $assessment->type === 'skd';
+
+        if ($isSkd && ! $this->showGrade('skd')) {
+            return false;
+        }
+
         $isUmum = empty($grade) || str_contains($grade, 'UMUM') || str_contains($grade, 'PRO') || $assessment->type === 'custom' || $assessment->type === 'umum';
 
         if (! $isUmum) {
@@ -375,10 +384,6 @@ class Tenant extends Model
             }
 
             if ($assessment->type === 'utbk' && ! $this->showGrade('utbk')) {
-                return false;
-            }
-
-            if ($assessment->type === 'skd' && ! $this->showGrade('skd')) {
                 return false;
             }
         }
