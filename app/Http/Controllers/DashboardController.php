@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -98,51 +99,135 @@ class DashboardController extends Controller
             $targetTenant = $tenant ?? Tenant::first();
 
             $userId = $user->id;
-            $assessmentsQuery = Assessment::where('status', 'published')
-                ->select('assessments.*')
-                ->with([
-                    'subject',
-                    'creator',
-                    'accesses' => fn ($q) => $q->where('user_id', $userId),
-                ])
+
+            $baseQuery = Assessment::where('status', 'published')
+                ->select('assessments.id', 'assessments.type', 'assessments.grade_level')
                 ->leftJoin('user_assessment_accesses', function ($join) use ($userId) {
                     $join->on('user_assessment_accesses.assessment_id', '=', 'assessments.id')
                         ->where('user_assessment_accesses.user_id', '=', $userId);
-                })
-                ->withCount(['sections', 'questions']);
+                });
 
             if ($request->filled('search')) {
-                $search = trim((string) $request->search);
-                $assessmentsQuery->where(function ($q) use ($search) {
-                    $q->where('title', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%")
-                        ->orWhere('settings->token', 'like', "%{$search}%")
-                        ->orWhere('settings', 'like', '%"token":"%'.$search.'%"%')
-                        ->orWhereHas('subject', fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
-                });
+                $baseQuery->search((string) $request->search);
             }
 
             if ($request->filled('price_type')) {
                 if ($request->price_type === 'free') {
-                    $assessmentsQuery->where(function ($q) {
+                    $baseQuery->where(function ($q) {
                         $q->where('price_type', 'free')
                             ->orWhereNull('price_type')
                             ->orWhere('price', '<=', 0);
                     });
                 } elseif ($request->price_type === 'paid') {
-                    $assessmentsQuery->where('price_type', 'paid')
+                    $baseQuery->where('price_type', 'paid')
                         ->where('price', '>', 0);
                 }
             }
 
-            $availableAssessments = $assessmentsQuery
+            $matchingAssessments = $baseQuery
                 ->orderByRaw('CASE WHEN user_assessment_accesses.id IS NOT NULL THEN 0 ELSE 1 END ASC')
                 ->orderByRaw('CASE WHEN user_assessment_accesses.expires_at IS NULL THEN 1 ELSE 0 END ASC')
                 ->orderBy('user_assessment_accesses.expires_at', 'desc')
                 ->orderByRaw('(COALESCE(user_assessment_accesses.quota_attempts, 0) - COALESCE(user_assessment_accesses.attempts_used, 0)) DESC')
                 ->orderBy('assessments.id', 'desc')
-                ->paginate(9)
-                ->withQueryString();
+                ->get();
+
+            $classified = $matchingAssessments
+                ->values()
+                ->map(function (Assessment $assessment, int $index): array {
+                    return [
+                        'id' => $assessment->id,
+                        'tab' => Assessment::resolveGradeTab($assessment->grade_level, $assessment->type),
+                        'rank' => Assessment::resolveGradeRank($assessment->grade_level),
+                        'order' => $index,
+                    ];
+                });
+
+            $tabOptions = Assessment::gradeTabOptions();
+            $tabOrder = array_flip(array_keys($tabOptions));
+            $tabCounts = $classified->countBy('tab');
+
+            $activeTab = (string) $request->query('tab', 'all');
+            if (! array_key_exists($activeTab, $tabOptions)) {
+                $activeTab = 'all';
+            }
+
+            $tabItems = $activeTab === 'all'
+                ? $classified
+                : $classified->where('tab', $activeTab)->values();
+
+            $sortedItems = $tabItems->sort(function (array $a, array $b) use ($activeTab, $tabOrder): int {
+                if ($activeTab === 'all') {
+                    $aIsClass = $a['rank'] > 0;
+                    $bIsClass = $b['rank'] > 0;
+
+                    if ($aIsClass !== $bIsClass) {
+                        return $aIsClass ? -1 : 1;
+                    }
+
+                    if ($aIsClass && $a['rank'] !== $b['rank']) {
+                        return $b['rank'] <=> $a['rank'];
+                    }
+
+                    if (! $aIsClass && ! $bIsClass) {
+                        $aTabOrder = $tabOrder[$a['tab']] ?? 99;
+                        $bTabOrder = $tabOrder[$b['tab']] ?? 99;
+
+                        if ($aTabOrder !== $bTabOrder) {
+                            return $aTabOrder <=> $bTabOrder;
+                        }
+                    }
+
+                    return $a['order'] <=> $b['order'];
+                }
+
+                if ($a['rank'] !== $b['rank']) {
+                    return $b['rank'] <=> $a['rank'];
+                }
+
+                return $a['order'] <=> $b['order'];
+            })->values();
+
+            $perPage = 9;
+            $currentPage = max(1, (int) $request->query('page', 1));
+            $pageIds = $sortedItems->forPage($currentPage, $perPage)->pluck('id')->all();
+
+            $pageAssessments = Assessment::whereIn('assessments.id', $pageIds)
+                ->with([
+                    'subject',
+                    'creator',
+                    'accesses' => fn ($q) => $q->where('user_id', $userId),
+                ])
+                ->withCount(['sections', 'questions'])
+                ->get()
+                ->keyBy('id');
+
+            $orderedPageAssessments = collect($pageIds)
+                ->map(fn ($id) => $pageAssessments->get($id))
+                ->filter()
+                ->values();
+
+            $availableAssessments = new LengthAwarePaginator(
+                $orderedPageAssessments,
+                $sortedItems->count(),
+                $perPage,
+                $currentPage,
+                [
+                    'path' => $request->url(),
+                    'query' => collect($request->query())->except('page')->all(),
+                ]
+            );
+
+            $gradeTabs = collect($tabOptions)
+                ->map(fn (string $label, string $key): array => [
+                    'key' => $key,
+                    'label' => $label,
+                    'count' => $key === 'all' ? $classified->count() : (int) $tabCounts->get($key, 0),
+                ])
+                ->values()
+                ->all();
+
+            $activeTabLabel = $tabOptions[$activeTab] ?? 'Semua';
 
             $totalAvailable = Assessment::where('status', 'published')->count();
             $subjectsCount = Subject::count();
@@ -154,6 +239,9 @@ class DashboardController extends Controller
                 'availableAssessments' => $availableAssessments,
                 'totalAvailable' => $totalAvailable,
                 'subjectsCount' => $subjectsCount,
+                'gradeTabs' => $gradeTabs,
+                'activeTab' => $activeTab,
+                'activeTabLabel' => $activeTabLabel,
             ]);
         }
 

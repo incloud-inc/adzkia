@@ -559,8 +559,11 @@
                 </div>
 
                 <!-- Filter & Search Bar Siswa -->
-                <div class="mb-5 bg-gray-2/60 p-3 rounded-xl border border-gray-6">
+                <div class="mb-3 bg-gray-2/60 p-3 rounded-xl border border-gray-6">
                     <form method="GET" action="{{ route('dashboard') }}" class="flex flex-col sm:flex-row gap-2 sm:items-center">
+                        @if(($activeTab ?? 'all') !== 'all')
+                            <input type="hidden" name="tab" value="{{ $activeTab }}">
+                        @endif
                         <div class="relative flex-1 min-w-0">
                             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-9 pointer-events-none">
                                 <x-radix-icon name="magnifying-glass" class="w-3.5 h-3.5" />
@@ -583,12 +586,39 @@
                             Cari
                         </button>
 
-                        @if(request()->hasAny(['search', 'price_type']))
+                        @if(request()->hasAny(['search', 'price_type']) || ($activeTab ?? 'all') !== 'all')
                             <a href="{{ route('dashboard') }}" class="px-2.5 py-1.5 rounded-lg bg-gray-3 hover:bg-gray-4 text-gray-11 hover:text-gray-12 text-xs font-semibold flex items-center justify-center transition-colors shrink-0">
                                 Reset
                             </a>
                         @endif
                     </form>
+                </div>
+
+                <!-- Tab Filter Jenjang -->
+                @php
+                    $tabQuery = array_filter([
+                        'search' => request('search'),
+                        'price_type' => request('price_type'),
+                    ], fn ($value) => filled($value));
+                @endphp
+                <div class="mb-5">
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1.5 hide-scrollbar">
+                        @foreach($gradeTabs ?? [] as $tab)
+                            @php
+                                $isActiveTab = ($activeTab ?? 'all') === $tab['key'];
+                                $tabParams = $tab['key'] === 'all'
+                                    ? $tabQuery
+                                    : array_merge($tabQuery, ['tab' => $tab['key']]);
+                            @endphp
+                            <a href="{{ route('dashboard', $tabParams) }}"
+                               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors {{ $isActiveTab ? 'bg-blue-9 text-white shadow-xs' : 'bg-gray-2 text-gray-11 hover:bg-gray-3 hover:text-gray-12 border border-gray-6' }}">
+                                <span>{{ $tab['label'] }}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {{ $isActiveTab ? 'bg-white/20 text-white' : 'bg-gray-3 text-gray-10' }}">
+                                    {{ $tab['count'] }}
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
                 </div>
 
                 @if($availableAssessments && $availableAssessments->count() > 0)
@@ -689,12 +719,14 @@
                         <h4 class="font-display font-bold text-sm text-gray-12">Tidak ada asesmen yang ditemukan</h4>
                         <p class="font-sans text-xs text-gray-11 mt-1">
                             @if(request()->hasAny(['search', 'price_type']))
-                                Tidak ada ujian yang cocok dengan kriteria pencarian Anda. Coba kata kunci lain atau reset filter.
+                                Tidak ada ujian yang cocok dengan kriteria pencarian Anda{{ ($activeTab ?? 'all') !== 'all' ? ' pada jenjang '.($activeTabLabel ?? '') : '' }}. Coba kata kunci lain atau reset filter.
+                            @elseif(($activeTab ?? 'all') !== 'all')
+                                Belum ada asesmen untuk jenjang {{ $activeTabLabel ?? '' }}.
                             @else
                                 Ujian aktif yang diterbitkan oleh guru atau sekolah Anda akan muncul di sini.
                             @endif
                         </p>
-                        @if(request()->hasAny(['search', 'price_type']))
+                        @if(request()->hasAny(['search', 'price_type']) || ($activeTab ?? 'all') !== 'all')
                             <a href="{{ route('dashboard') }}" class="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-12 text-white text-xs font-semibold hover:bg-black transition-colors">
                                 Reset Filter
                             </a>
