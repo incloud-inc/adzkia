@@ -199,7 +199,10 @@ class TenantScope implements Scope
                                 $q->orWhere('type', 'utbk');
                             }
                             if ($showSkd) {
-                                $q->orWhere('type', 'skd');
+                                $q->orWhere('type', 'skd')
+                                    ->orWhereRaw("LOWER({$gradeCol}) LIKE ?", ['%skd%'])
+                                    ->orWhereRaw("LOWER({$gradeCol}) LIKE ?", ['%cpns%'])
+                                    ->orWhereRaw("LOWER({$gradeCol}) LIKE ?", ['%kedinasan%']);
                             }
                         });
                     }
