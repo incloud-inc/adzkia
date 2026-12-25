@@ -268,6 +268,112 @@ class Assessment extends Model
     }
 
     /**
+     * Scope pencarian asesmen yang tidak membedakan huruf besar/kecil.
+     */
+    public function scopeSearch(Builder $query, ?string $search): Builder
+    {
+        $search = trim((string) $search);
+
+        if ($search === '') {
+            return $query;
+        }
+
+        $pattern = "%{$search}%";
+
+        return $query->where(function (Builder $query) use ($pattern, $search): void {
+            $query->whereLike('title', $pattern, caseSensitive: false)
+                ->orWhereLike('description', $pattern, caseSensitive: false)
+                ->orWhereLike('settings->token', $pattern, caseSensitive: false)
+                ->orWhere('settings', 'like', '%"token":"%'.$search.'%"%')
+                ->orWhereHas('subject', fn (Builder $subjectQuery) => $subjectQuery->whereLike('name', $pattern, caseSensitive: false));
+        });
+    }
+
+    /**
+     * Daftar tab filter jenjang pada katalog murid.
+     *
+     * @return array<string, string>
+     */
+    public static function gradeTabOptions(): array
+    {
+        return [
+            'all' => 'Semua',
+            'sd' => 'SD',
+            'smp' => 'SMP',
+            'sma' => 'SMA',
+            'tka_sd' => 'TKA SD',
+            'tka_smp' => 'TKA SMP',
+            'tka_sma' => 'TKA SMA',
+            'pro' => 'PRO',
+            'utbk' => 'UTBK',
+            'skd' => 'SKD',
+        ];
+    }
+
+    /**
+     * Tentukan tab jenjang untuk sebuah asesmen.
+     */
+    public static function resolveGradeTab(?string $gradeLevel, ?string $type = null): string
+    {
+        $grade = strtoupper(trim((string) $gradeLevel));
+        $type = strtolower(trim((string) $type));
+
+        $hasTka = $type === 'tka' || str_contains($grade, 'TKA');
+
+        if ($hasTka) {
+            if (str_contains($grade, 'SD') || str_contains($grade, 'MI') || in_array($grade, ['1', '2', '3', '4', '5', '6'], true)) {
+                return 'tka_sd';
+            }
+
+            if (str_contains($grade, 'SMP') || str_contains($grade, 'MTS') || in_array($grade, ['7', '8', '9'], true)) {
+                return 'tka_smp';
+            }
+
+            return 'tka_sma';
+        }
+
+        if ($type === 'skd' || str_contains($grade, 'SKD') || str_contains($grade, 'CPNS') || str_contains($grade, 'KEDINASAN')) {
+            return 'skd';
+        }
+
+        if ($type === 'utbk' || str_contains($grade, 'UTBK')) {
+            return 'utbk';
+        }
+
+        if (in_array($type, ['pro', 'toeic', 'toefl', 'ielts'], true) || str_contains($grade, 'PRO')) {
+            return 'pro';
+        }
+
+        if (str_contains($grade, 'SMP') || str_contains($grade, 'MTS') || in_array($grade, ['7', '8', '9'], true)) {
+            return 'smp';
+        }
+
+        if (str_contains($grade, 'SMA') || str_contains($grade, 'SMK') || str_contains($grade, 'MA') || in_array($grade, ['10', '11', '12'], true)) {
+            return 'sma';
+        }
+
+        if (str_contains($grade, 'SD') || str_contains($grade, 'MI') || in_array($grade, ['1', '2', '3', '4', '5', '6'], true)) {
+            return 'sd';
+        }
+
+        return 'pro';
+    }
+
+    /**
+     * Urutan kelas dari kelas tertinggi (12 SMA) sampai terendah (1 SD).
+     */
+    public static function resolveGradeRank(?string $gradeLevel): int
+    {
+        $grade = trim((string) $gradeLevel);
+
+        if (preg_match('/^\s*(1[0-2]|[1-9])(?:\s|$)/', $grade, $matches) === 1) {
+            return (int) $matches[1];
+        }
+
+        return 0;
+    }
+
+    /**
      * Ambil asesmen dan kelompokkan ke UMUM (Card 4), SD, SMP, SMA.
      *
      * @return array{umum: Collection, sd: Collection, smp: Collection, sma: Collection}

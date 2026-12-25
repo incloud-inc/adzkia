@@ -43,14 +43,7 @@ class AssessmentWizardController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = trim((string) $request->search);
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhere('settings->token', 'like', "%{$search}%")
-                    ->orWhere('settings', 'like', '%"token":"%'.$search.'%"%')
-                    ->orWhereHas('subject', fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
-            });
+            $query->search((string) $request->search);
         }
 
         if ($request->filled('subject_id')) {
@@ -67,9 +60,11 @@ class AssessmentWizardController extends Controller
             }
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        } elseif (! $isStaff) {
+        if ($isStaff) {
+            if ($request->filled('status')) {
+                $query->where('status', $request->status);
+            }
+        } else {
             $query->where('status', 'published');
         }
 
@@ -91,40 +86,41 @@ class AssessmentWizardController extends Controller
         }
 
         if ($request->filled('grade_level')) {
-            $grade = trim((string) $request->grade_level);
-            $lowerGrade = strtolower($grade);
+            $lowerGrade = strtolower(trim((string) $request->grade_level));
 
-            $query->where(function ($q) use ($grade, $lowerGrade) {
+            $query->where(function ($q) use ($lowerGrade) {
                 if ($lowerGrade === 'sd') {
-                    $q->where('grade_level', 'like', '%SD%')
-                        ->orWhere('grade_level', 'like', '%MI%');
+                    $q->whereLike('grade_level', '%SD%', caseSensitive: false)
+                        ->orWhereLike('grade_level', '%MI%', caseSensitive: false);
                 } elseif ($lowerGrade === 'smp') {
-                    $q->where('grade_level', 'like', '%SMP%')
-                        ->orWhere('grade_level', 'like', '%MTS%');
+                    $q->whereLike('grade_level', '%SMP%', caseSensitive: false)
+                        ->orWhereLike('grade_level', '%MTS%', caseSensitive: false);
                 } elseif ($lowerGrade === 'sma') {
-                    $q->where('grade_level', 'like', '%SMA%')
-                        ->orWhere('grade_level', 'like', '%SMK%')
-                        ->orWhere('grade_level', 'like', '%MA%');
-                } elseif (in_array($lowerGrade, ['tka_sd', 'tkasd'])) {
-                    $q->where('grade_level', 'like', '%TKA SD%')
-                        ->orWhere('grade_level', 'TKASD');
-                } elseif (in_array($lowerGrade, ['tka_smp', 'tkasmp'])) {
-                    $q->where('grade_level', 'like', '%TKA SMP%')
-                        ->orWhere('grade_level', 'TKASMP');
-                } elseif (in_array($lowerGrade, ['tka_sma', 'tkasma'])) {
-                    $q->where('grade_level', 'like', '%TKA SMA%')
-                        ->orWhere('grade_level', 'TKASMA');
+                    $q->whereLike('grade_level', '%SMA%', caseSensitive: false)
+                        ->orWhereLike('grade_level', '%SMK%', caseSensitive: false)
+                        ->orWhereLike('grade_level', '%MA%', caseSensitive: false);
+                } elseif (in_array($lowerGrade, ['tka_sd', 'tkasd'], true)) {
+                    $q->whereLike('grade_level', '%TKA SD%', caseSensitive: false)
+                        ->orWhereLike('grade_level', 'TKASD', caseSensitive: false);
+                } elseif (in_array($lowerGrade, ['tka_smp', 'tkasmp'], true)) {
+                    $q->whereLike('grade_level', '%TKA SMP%', caseSensitive: false)
+                        ->orWhereLike('grade_level', 'TKASMP', caseSensitive: false);
+                } elseif (in_array($lowerGrade, ['tka_sma', 'tkasma'], true)) {
+                    $q->whereLike('grade_level', '%TKA SMA%', caseSensitive: false)
+                        ->orWhereLike('grade_level', 'TKASMA', caseSensitive: false);
                 } elseif ($lowerGrade === 'utbk') {
-                    $q->where('grade_level', 'like', '%UTBK%');
-                } elseif (in_array($lowerGrade, ['skd', 'cpns'])) {
-                    $q->where('grade_level', 'like', '%SKD%')
-                        ->orWhere('grade_level', 'like', '%CPNS%');
+                    $q->whereLike('grade_level', '%UTBK%', caseSensitive: false)
+                        ->orWhere('type', 'utbk');
+                } elseif (in_array($lowerGrade, ['skd', 'cpns'], true)) {
+                    $q->whereLike('grade_level', '%SKD%', caseSensitive: false)
+                        ->orWhereLike('grade_level', '%CPNS%', caseSensitive: false)
+                        ->orWhereLike('grade_level', '%KEDINASAN%', caseSensitive: false)
+                        ->orWhere('type', 'skd');
                 } elseif ($lowerGrade === 'pro') {
-                    $q->where('grade_level', 'like', '%PRO%')
+                    $q->whereLike('grade_level', '%PRO%', caseSensitive: false)
                         ->orWhereIn('type', ['pro', 'toeic', 'toefl', 'ielts']);
                 } else {
-                    $q->where('grade_level', $grade)
-                        ->orWhereRaw('LOWER(grade_level) = ?', [$lowerGrade]);
+                    $q->whereRaw('LOWER(grade_level) = ?', [$lowerGrade]);
                 }
             });
         }
